@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubscriptionBilling.Infrast
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubscriptionBilling.API", "SubscriptionBilling.API\SubscriptionBilling.API.csproj", "{66B396F3-9BA6-4639-9685-EB4F6F46043E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SubscriptionBilling.Domain.Tests", "SubscriptionBilling.Domain.Tests\SubscriptionBilling.Domain.Tests.csproj", "{27B53692-DD77-4B8C-862B-706BBBD18C60}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -69,6 +71,18 @@ Global
 		{66B396F3-9BA6-4639-9685-EB4F6F46043E}.Release|x64.Build.0 = Release|Any CPU
 		{66B396F3-9BA6-4639-9685-EB4F6F46043E}.Release|x86.ActiveCfg = Release|Any CPU
 		{66B396F3-9BA6-4639-9685-EB4F6F46043E}.Release|x86.Build.0 = Release|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Debug|x64.Build.0 = Debug|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Debug|x86.Build.0 = Debug|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Release|Any CPU.Build.0 = Release|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Release|x64.ActiveCfg = Release|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Release|x64.Build.0 = Release|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Release|x86.ActiveCfg = Release|Any CPU
+		{27B53692-DD77-4B8C-862B-706BBBD18C60}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
