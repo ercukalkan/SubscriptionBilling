@@ -14,7 +14,6 @@ internal sealed class CustomerRepository : ICustomerRepository
 
     public async Task<Customer?> GetByIdAsync(CustomerId id, CancellationToken cancellationToken = default) =>
         await _db.Customers
-            .Include("_subscriptionIds")
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
     public async Task AddAsync(Customer customer, CancellationToken cancellationToken = default) =>

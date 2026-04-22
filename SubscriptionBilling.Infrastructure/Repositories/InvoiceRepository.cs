@@ -16,7 +16,6 @@ internal sealed class InvoiceRepository : IInvoiceRepository
 
     public async Task<Invoice?> GetByIdAsync(InvoiceId id, CancellationToken cancellationToken = default) =>
         await _db.Invoices
-            .Include("_lineItems")
             .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<Invoice>> GetDraftsBySubscriptionIdAsync(
@@ -24,7 +23,6 @@ internal sealed class InvoiceRepository : IInvoiceRepository
         CancellationToken cancellationToken = default)
     {
         return await _db.Invoices
-            .Include("_lineItems")
             .Where(i => i.SubscriptionId == subscriptionId && i.Status == InvoiceStatus.Draft)
             .ToListAsync(cancellationToken);
     }
