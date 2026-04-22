@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SubscriptionBilling.Application.Common;
 using SubscriptionBilling.Application.Subscriptions.Jobs;
 using SubscriptionBilling.Domain.Repositories;
 using SubscriptionBilling.Infrastructure.BackgroundJobs;
@@ -17,6 +18,8 @@ public static class DependencyInjection
     {
         services.AddDbContext<AppDbContext>(options =>
             options.UseInMemoryDatabase("SubscriptionBillingDb"));
+
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
 
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();

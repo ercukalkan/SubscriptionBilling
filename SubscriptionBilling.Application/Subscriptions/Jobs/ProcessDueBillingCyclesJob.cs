@@ -1,6 +1,4 @@
-using MediatR;
 using SubscriptionBilling.Application.Common;
-using SubscriptionBilling.Domain.Common;
 using SubscriptionBilling.Domain.Repositories;
 
 namespace SubscriptionBilling.Application.Subscriptions.Jobs;
@@ -13,14 +11,14 @@ namespace SubscriptionBilling.Application.Subscriptions.Jobs;
 public sealed class ProcessDueBillingCyclesJob
 {
     private readonly ISubscriptionRepository _subscriptionRepository;
-    private readonly IPublisher _publisher;
+    private readonly IUnitOfWork _unitOfWork;
 
     public ProcessDueBillingCyclesJob(
         ISubscriptionRepository subscriptionRepository,
-        IPublisher publisher)
+        IUnitOfWork unitOfWork)
     {
         _subscriptionRepository = subscriptionRepository;
-        _publisher = publisher;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task ExecuteAsync(DateTime asOfDate, CancellationToken cancellationToken = default)
@@ -33,17 +31,9 @@ public sealed class ProcessDueBillingCyclesJob
             subscription.RenewBillingCycle();
 
             await _subscriptionRepository.UpdateAsync(subscription, cancellationToken);
-
-            foreach (IDomainEvent domainEvent in subscription.DomainEvents)
-            {
-                var notification = (INotification)Activator.CreateInstance(
-                    typeof(DomainEventNotification<>).MakeGenericType(domainEvent.GetType()),
-                    domainEvent)!;
-
-                await _publisher.Publish(notification, cancellationToken);
-            }
-
-            subscription.ClearDomainEvents();
+            // SaveChangesAsync dispatches BillingCycleCompletedEvent via AppDbContext,
+            // which triggers BillingCycleCompletedEventHandler to create and persist the new invoice.
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }
 }

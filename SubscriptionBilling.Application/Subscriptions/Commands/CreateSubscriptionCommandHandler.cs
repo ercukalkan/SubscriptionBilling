@@ -1,4 +1,5 @@
 using MediatR;
+using SubscriptionBilling.Application.Common;
 using SubscriptionBilling.Domain.Aggregates.Customers.ValueObjects;
 using SubscriptionBilling.Domain.Aggregates.Subscriptions;
 using SubscriptionBilling.Domain.Common;
@@ -10,13 +11,16 @@ public sealed class CreateSubscriptionCommandHandler : IRequestHandler<CreateSub
 {
     private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly ICustomerRepository _customerRepository;
+    private readonly IUnitOfWork _unitOfWork;
 
     public CreateSubscriptionCommandHandler(
         ISubscriptionRepository subscriptionRepository,
-        ICustomerRepository customerRepository)
+        ICustomerRepository customerRepository,
+        IUnitOfWork unitOfWork)
     {
         _subscriptionRepository = subscriptionRepository;
         _customerRepository = customerRepository;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<Guid> Handle(CreateSubscriptionCommand request, CancellationToken cancellationToken)
@@ -39,6 +43,7 @@ public sealed class CreateSubscriptionCommandHandler : IRequestHandler<CreateSub
 
         await _subscriptionRepository.AddAsync(subscription, cancellationToken);
         await _customerRepository.UpdateAsync(customer, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return subscription.Id.Value;
     }

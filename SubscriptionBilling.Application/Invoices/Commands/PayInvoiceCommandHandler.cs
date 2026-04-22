@@ -1,4 +1,5 @@
 using MediatR;
+using SubscriptionBilling.Application.Common;
 using SubscriptionBilling.Domain.Aggregates.Invoices.ValueObjects;
 using SubscriptionBilling.Domain.Repositories;
 
@@ -7,10 +8,12 @@ namespace SubscriptionBilling.Application.Invoices.Commands;
 public sealed class PayInvoiceCommandHandler : IRequestHandler<PayInvoiceCommand>
 {
     private readonly IInvoiceRepository _invoiceRepository;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public PayInvoiceCommandHandler(IInvoiceRepository invoiceRepository)
+    public PayInvoiceCommandHandler(IInvoiceRepository invoiceRepository, IUnitOfWork unitOfWork)
     {
         _invoiceRepository = invoiceRepository;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task Handle(PayInvoiceCommand request, CancellationToken cancellationToken)
@@ -25,5 +28,6 @@ public sealed class PayInvoiceCommandHandler : IRequestHandler<PayInvoiceCommand
         invoice.MarkAsPaid(request.PaidDate);
 
         await _invoiceRepository.UpdateAsync(invoice, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

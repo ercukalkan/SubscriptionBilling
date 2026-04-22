@@ -1,8 +1,6 @@
 using MediatR;
 using SubscriptionBilling.Application.Common;
-using SubscriptionBilling.Domain.Aggregates.Subscriptions.Events;
 using SubscriptionBilling.Domain.Aggregates.Subscriptions.ValueObjects;
-using SubscriptionBilling.Domain.Common;
 using SubscriptionBilling.Domain.Repositories;
 
 namespace SubscriptionBilling.Application.Subscriptions.Commands;
@@ -10,14 +8,14 @@ namespace SubscriptionBilling.Application.Subscriptions.Commands;
 public sealed class CancelSubscriptionCommandHandler : IRequestHandler<CancelSubscriptionCommand>
 {
     private readonly ISubscriptionRepository _subscriptionRepository;
-    private readonly IPublisher _publisher;
+    private readonly IUnitOfWork _unitOfWork;
 
     public CancelSubscriptionCommandHandler(
         ISubscriptionRepository subscriptionRepository,
-        IPublisher publisher)
+        IUnitOfWork unitOfWork)
     {
         _subscriptionRepository = subscriptionRepository;
-        _publisher = publisher;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task Handle(CancelSubscriptionCommand request, CancellationToken cancellationToken)
@@ -30,16 +28,8 @@ public sealed class CancelSubscriptionCommandHandler : IRequestHandler<CancelSub
         subscription.Cancel(request.CancelledAt);
 
         await _subscriptionRepository.UpdateAsync(subscription, cancellationToken);
-
-        foreach (IDomainEvent domainEvent in subscription.DomainEvents)
-        {
-            var notification = (INotification)Activator.CreateInstance(
-                typeof(DomainEventNotification<>).MakeGenericType(domainEvent.GetType()),
-                domainEvent)!;
-
-            await _publisher.Publish(notification, cancellationToken);
-        }
-
-        subscription.ClearDomainEvents();
+        // SaveChangesAsync dispatches SubscriptionCancelledEvent via AppDbContext,
+        // which triggers SubscriptionCancelledEventHandler to void any draft invoices.
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

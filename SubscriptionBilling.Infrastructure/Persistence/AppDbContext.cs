@@ -8,7 +8,7 @@ using SubscriptionBilling.Domain.Common;
 
 namespace SubscriptionBilling.Infrastructure.Persistence;
 
-public sealed class AppDbContext : DbContext
+public sealed class AppDbContext : DbContext, IUnitOfWork
 {
     private readonly IPublisher _publisher;
 
@@ -30,15 +30,16 @@ public sealed class AppDbContext : DbContext
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        // Collect all events before saving so the DB write happens first
+        // Collect aggregates with pending events before the first save.
         var aggregates = ChangeTracker.Entries<IAggregateRoot>()
             .Where(e => e.Entity.DomainEvents.Count > 0)
             .Select(e => e.Entity)
             .ToList();
 
+        // First save: persist aggregate state changes.
         var result = await base.SaveChangesAsync(cancellationToken);
 
-        // Dispatch after successful save
+        // Dispatch domain events; handlers may add new tracked entities (e.g. invoices).
         foreach (var aggregate in aggregates)
         {
             foreach (IDomainEvent domainEvent in aggregate.DomainEvents)
@@ -52,6 +53,9 @@ public sealed class AppDbContext : DbContext
 
             aggregate.ClearDomainEvents();
         }
+
+        // Second save: persist anything the event handlers added/modified.
+        await base.SaveChangesAsync(cancellationToken);
 
         return result;
     }
