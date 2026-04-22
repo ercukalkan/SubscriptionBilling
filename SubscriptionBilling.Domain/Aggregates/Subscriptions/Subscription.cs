@@ -75,6 +75,9 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         Status = SubscriptionStatus.Cancelled;
         EndDate = cancellationDate;
         NextBillingDate = null;
+
+        // Business rule: cancelling stops future invoices; existing invoice history remains.
+        RaiseDomainEvent(new SubscriptionCancelledEvent(Id, CustomerId, cancellationDate));
     }
 
     public void Pause()
