@@ -10,6 +10,9 @@ public sealed class InvoiceLineItem : Entity<InvoiceLineItemId>
     public Money UnitPrice { get; private set; }
     public Money Total => Money.Create(UnitPrice.Amount * Quantity, UnitPrice.Currency);
 
+    // Parameterless constructor required by EF Core for entity materialization.
+    private InvoiceLineItem() { Description = default!; UnitPrice = default!; }
+
     private InvoiceLineItem(
         InvoiceLineItemId id,
         string description,

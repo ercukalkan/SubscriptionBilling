@@ -25,6 +25,9 @@ public sealed class Invoice : AggregateRoot<InvoiceId>
         Money.Create(0, Currency),
         (sum, item) => sum + item.Total);
 
+    // Parameterless constructor required by EF Core for entity materialization.
+    private Invoice() { CustomerId = default!; SubscriptionId = default!; Currency = default!; }
+
     private Invoice(
         InvoiceId id,
         CustomerId customerId,

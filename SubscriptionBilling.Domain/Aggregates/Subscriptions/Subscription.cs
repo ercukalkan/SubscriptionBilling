@@ -17,6 +17,9 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
     public DateTime? EndDate { get; private set; }
     public DateTime? NextBillingDate { get; private set; }
 
+    // Parameterless constructor required by EF Core for entity materialization.
+    private Subscription() { CustomerId = default!; PlanName = default!; Price = default!; }
+
     private Subscription(
         SubscriptionId id,
         CustomerId customerId,

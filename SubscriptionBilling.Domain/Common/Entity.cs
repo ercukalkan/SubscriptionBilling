@@ -4,6 +4,9 @@ public abstract class Entity<TId>
 {
     public TId Id { get; protected set; }
 
+    // Parameterless constructor required by EF Core for entity materialization.
+    protected Entity() { Id = default!; }
+
     protected Entity(TId id) => Id = id;
 
     public override bool Equals(object? obj)

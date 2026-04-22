@@ -17,6 +17,9 @@ public sealed class Customer : AggregateRoot<CustomerId>
     // Customer holds only ID references — Subscription is its own aggregate
     public IReadOnlyList<SubscriptionId> SubscriptionIds => _subscriptionIds.AsReadOnly();
 
+    // Parameterless constructor required by EF Core for entity materialization.
+    private Customer() { Name = default!; Email = default!; Address = default!; }
+
     private Customer(
         CustomerId id,
         FullName name,
