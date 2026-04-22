@@ -1,11 +1,13 @@
-using SubscriptionBilling.Domain.Aggregates.Customers.Enumerations;
 using SubscriptionBilling.Domain.Aggregates.Customers.ValueObjects;
+using SubscriptionBilling.Domain.Aggregates.Subscriptions.Enumerations;
+using SubscriptionBilling.Domain.Aggregates.Subscriptions.ValueObjects;
 using SubscriptionBilling.Domain.Common;
 
-namespace SubscriptionBilling.Domain.Aggregates.Customers.Entities;
+namespace SubscriptionBilling.Domain.Aggregates.Subscriptions;
 
-public sealed class Subscription : Entity<SubscriptionId>
+public sealed class Subscription : AggregateRoot<SubscriptionId>
 {
+    public CustomerId CustomerId { get; private set; }
     public string PlanName { get; private set; }
     public Money Price { get; private set; }
     public BillingCycle BillingCycle { get; private set; }
@@ -16,11 +18,13 @@ public sealed class Subscription : Entity<SubscriptionId>
 
     private Subscription(
         SubscriptionId id,
+        CustomerId customerId,
         string planName,
         Money price,
         BillingCycle billingCycle,
         DateTime startDate) : base(id)
     {
+        CustomerId = customerId;
         PlanName = planName;
         Price = price;
         BillingCycle = billingCycle;
@@ -29,22 +33,25 @@ public sealed class Subscription : Entity<SubscriptionId>
         NextBillingDate = CalculateNextBillingDate(startDate, billingCycle);
     }
 
-    internal static Subscription Create(
+    public static Subscription Create(
+        CustomerId customerId,
         string planName,
         Money price,
         BillingCycle billingCycle,
         DateTime startDate)
     {
+        ArgumentNullException.ThrowIfNull(customerId);
+
         if (string.IsNullOrWhiteSpace(planName))
             throw new ArgumentException("Plan name cannot be empty.", nameof(planName));
 
         if (startDate == default)
             throw new ArgumentException("Start date must be a valid date.", nameof(startDate));
 
-        return new(SubscriptionId.New(), planName, price, billingCycle, startDate);
+        return new(SubscriptionId.New(), customerId, planName, price, billingCycle, startDate);
     }
 
-    internal void Cancel(DateTime cancellationDate)
+    public void Cancel(DateTime cancellationDate)
     {
         if (Status == SubscriptionStatus.Cancelled)
             throw new InvalidOperationException("Subscription is already cancelled.");
@@ -57,7 +64,7 @@ public sealed class Subscription : Entity<SubscriptionId>
         NextBillingDate = null;
     }
 
-    internal void Pause()
+    public void Pause()
     {
         if (Status != SubscriptionStatus.Active)
             throw new InvalidOperationException("Only active subscriptions can be paused.");
@@ -65,7 +72,7 @@ public sealed class Subscription : Entity<SubscriptionId>
         Status = SubscriptionStatus.Paused;
     }
 
-    internal void Resume()
+    public void Resume()
     {
         if (Status != SubscriptionStatus.Paused)
             throw new InvalidOperationException("Only paused subscriptions can be resumed.");
@@ -74,7 +81,7 @@ public sealed class Subscription : Entity<SubscriptionId>
         NextBillingDate = CalculateNextBillingDate(DateTime.UtcNow, BillingCycle);
     }
 
-    internal void Expire()
+    public void Expire()
     {
         if (Status is SubscriptionStatus.Cancelled or SubscriptionStatus.Expired)
             throw new InvalidOperationException($"Cannot expire a subscription with status {Status}.");

@@ -1,4 +1,4 @@
-namespace SubscriptionBilling.Domain.Aggregates.Customers.Enumerations;
+namespace SubscriptionBilling.Domain.Aggregates.Subscriptions.Enumerations;
 
 public enum BillingCycle
 {

@@ -1,20 +1,21 @@
-using SubscriptionBilling.Domain.Aggregates.Customers.Entities;
-using SubscriptionBilling.Domain.Aggregates.Customers.Enumerations;
 using SubscriptionBilling.Domain.Aggregates.Customers.ValueObjects;
+using SubscriptionBilling.Domain.Aggregates.Subscriptions.ValueObjects;
 using SubscriptionBilling.Domain.Common;
 
 namespace SubscriptionBilling.Domain.Aggregates.Customers;
 
 public sealed class Customer : AggregateRoot<CustomerId>
 {
-    private readonly List<Subscription> _subscriptions = [];
+    private readonly List<SubscriptionId> _subscriptionIds = [];
 
     public FullName Name { get; private set; }
     public Email Email { get; private set; }
     public Address Address { get; private set; }
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
-    public IReadOnlyList<Subscription> Subscriptions => _subscriptions.AsReadOnly();
+
+    // Customer holds only ID references — Subscription is its own aggregate
+    public IReadOnlyList<SubscriptionId> SubscriptionIds => _subscriptionIds.AsReadOnly();
 
     private Customer(
         CustomerId id,
@@ -48,44 +49,24 @@ public sealed class Customer : AggregateRoot<CustomerId>
         return new Customer(id, name, emailVo, address, DateTime.UtcNow);
     }
 
-    // Invariant: customer must be active; plan must not already be active for this customer
-    public Subscription AddSubscription(
-        string planName,
-        Money price,
-        BillingCycle billingCycle,
-        DateTime startDate)
+    // Invariant: only active customers can hold new subscriptions
+    public void AddSubscriptionReference(SubscriptionId subscriptionId)
     {
         EnsureIsActive();
+        ArgumentNullException.ThrowIfNull(subscriptionId);
 
-        var hasActivePlan = _subscriptions.Any(s =>
-            s.PlanName == planName && s.IsActive());
-
-        if (hasActivePlan)
+        if (_subscriptionIds.Contains(subscriptionId))
             throw new InvalidOperationException(
-                $"Customer already has an active subscription to plan '{planName}'.");
+                $"Subscription '{subscriptionId}' is already linked to this customer.");
 
-        var subscription = Subscription.Create(planName, price, billingCycle, startDate);
-        _subscriptions.Add(subscription);
-
-        return subscription;
+        _subscriptionIds.Add(subscriptionId);
     }
 
-    public void CancelSubscription(SubscriptionId subscriptionId, DateTime cancellationDate)
+    public void RemoveSubscriptionReference(SubscriptionId subscriptionId)
     {
-        var subscription = GetSubscriptionOrThrow(subscriptionId);
-        subscription.Cancel(cancellationDate);
-    }
-
-    public void PauseSubscription(SubscriptionId subscriptionId)
-    {
-        var subscription = GetSubscriptionOrThrow(subscriptionId);
-        subscription.Pause();
-    }
-
-    public void ResumeSubscription(SubscriptionId subscriptionId)
-    {
-        var subscription = GetSubscriptionOrThrow(subscriptionId);
-        subscription.Resume();
+        if (!_subscriptionIds.Remove(subscriptionId))
+            throw new InvalidOperationException(
+                $"Subscription '{subscriptionId}' is not linked to this customer.");
     }
 
     public void UpdateEmail(string newEmail)
@@ -100,22 +81,13 @@ public sealed class Customer : AggregateRoot<CustomerId>
         Address = Address.Create(street, city, state, country, postalCode);
     }
 
-    // Invariant: deactivating cancels all active subscriptions
+    // Invariant: deactivated customers cannot own active subscriptions
     public void Deactivate()
     {
         if (!IsActive)
             throw new InvalidOperationException("Customer is already deactivated.");
 
-        foreach (var subscription in _subscriptions.Where(s => s.IsActive()))
-            subscription.Cancel(DateTime.UtcNow);
-
         IsActive = false;
-    }
-
-    private Subscription GetSubscriptionOrThrow(SubscriptionId subscriptionId)
-    {
-        return _subscriptions.FirstOrDefault(s => s.Id == subscriptionId)
-            ?? throw new InvalidOperationException($"Subscription '{subscriptionId}' not found.");
     }
 
     private void EnsureIsActive()
