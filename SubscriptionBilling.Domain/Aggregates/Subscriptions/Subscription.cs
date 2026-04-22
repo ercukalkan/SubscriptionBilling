@@ -1,5 +1,6 @@
 using SubscriptionBilling.Domain.Aggregates.Customers.ValueObjects;
 using SubscriptionBilling.Domain.Aggregates.Subscriptions.Enumerations;
+using SubscriptionBilling.Domain.Aggregates.Subscriptions.Events;
 using SubscriptionBilling.Domain.Aggregates.Subscriptions.ValueObjects;
 using SubscriptionBilling.Domain.Common;
 
@@ -48,7 +49,19 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         if (startDate == default)
             throw new ArgumentException("Start date must be a valid date.", nameof(startDate));
 
-        return new(SubscriptionId.New(), customerId, planName, price, billingCycle, startDate);
+        var subscription = new Subscription(SubscriptionId.New(), customerId, planName, price, billingCycle, startDate);
+
+        // Business rule: activating a subscription generates the first invoice.
+        // The SubscriptionActivatedEvent is handled in the Application layer to create the invoice.
+        subscription.RaiseDomainEvent(new SubscriptionActivatedEvent(
+            subscription.Id,
+            customerId,
+            planName,
+            price,
+            startDate,
+            subscription.NextBillingDate!.Value));
+
+        return subscription;
     }
 
     public void Cancel(DateTime cancellationDate)
