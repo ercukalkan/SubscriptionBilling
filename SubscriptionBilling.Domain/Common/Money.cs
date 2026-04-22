@@ -1,6 +1,6 @@
 using SubscriptionBilling.Domain.Common;
 
-namespace SubscriptionBilling.Domain.Aggregates.Customers.ValueObjects;
+namespace SubscriptionBilling.Domain.Common;
 
 public sealed class Money : ValueObject
 {
