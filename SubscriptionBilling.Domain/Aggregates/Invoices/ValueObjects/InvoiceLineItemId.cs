@@ -10,6 +10,14 @@ public sealed class InvoiceLineItemId : ValueObject
 
     public static InvoiceLineItemId New() => new(Guid.NewGuid());
 
+    public static InvoiceLineItemId Create(Guid value)
+    {
+        if (value == Guid.Empty)
+            throw new ArgumentException("InvoiceLineItem ID cannot be empty.", nameof(value));
+
+        return new(value);
+    }
+
     protected override IEnumerable<object> GetEqualityComponents()
     {
         yield return Value;
