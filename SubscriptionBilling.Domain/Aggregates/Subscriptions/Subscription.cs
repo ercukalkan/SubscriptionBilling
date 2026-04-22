@@ -104,6 +104,28 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         NextBillingDate = null;
     }
 
+    // Business rule: each billing cycle generates a new invoice.
+    // Called by a scheduled job when NextBillingDate is reached.
+    public void RenewBillingCycle()
+    {
+        if (Status != SubscriptionStatus.Active)
+            throw new InvalidOperationException(
+                $"Cannot renew billing cycle for a subscription with status '{Status}'.");
+
+        var periodStart = NextBillingDate!.Value;
+        var periodEnd = CalculateNextBillingDate(periodStart, BillingCycle);
+
+        NextBillingDate = periodEnd;
+
+        RaiseDomainEvent(new BillingCycleCompletedEvent(
+            Id,
+            CustomerId,
+            PlanName,
+            Price,
+            PeriodStart: periodStart,
+            PeriodEnd: periodEnd));
+    }
+
     public bool IsActive() => Status == SubscriptionStatus.Active;
 
     private static DateTime CalculateNextBillingDate(DateTime from, BillingCycle cycle) =>
